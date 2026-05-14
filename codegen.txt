@@ -1,0 +1,82 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <set>
+#include <sstream>
+
+using namespace std;
+
+struct Statement {
+    int id;
+    string code;
+};
+
+void findBasicBlocks(vector<Statement>& tac) {
+    int n = tac.size();
+    if (n == 0) return;
+
+    set<int> leaders;
+    leaders.insert(0); // Rule 1: First statement is a leader
+
+    for (int i = 0; i < n; i++) {
+        string s = tac[i].code;
+        
+        // Rule 2 & 3: Find jumps (goto)
+        size_t found = s.find("goto");
+        if (found != string::npos) {
+            // Rule 3: Statement following a jump is a leader
+            if (i + 1 < n) leaders.insert(i + 1);
+
+            // Rule 2: Target of the jump is a leader
+            // Simple logic to extract the line number after 'goto'
+            stringstream ss(s.substr(found + 5));
+            int target;
+            if (ss >> target) {
+                // Assuming target in TAC refers to the statement ID
+                for (int j = 0; j < n; j++) {
+                    if (tac[j].id == target) {
+                        leaders.insert(j);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    // Print Blocks
+    int blockCount = 1;
+    cout << "\nTotal Basic Blocks Identified: " << leaders.size() << endl;
+    
+    auto it = leaders.begin();
+    while (it != leaders.end()) {
+        int start = *it;
+        it++;
+        int end = (it != leaders.end()) ? *it : n;
+
+        cout << "\n--- Basic Block " << blockCount++ << " ---" << endl;
+        for (int i = start; i < end; i++) {
+            cout << "L" << tac[i].id << ": " << tac[i].code << endl;
+        }
+    }
+}
+
+int main() {
+    // Example TAC input
+    // Format: {ID, Instruction}
+    vector<Statement> tac = {
+        {1, "i = 1"},
+        {2, "j = 1"},
+        {3, "t1 = 10 * i"},
+        {4, "t2 = t1 + j"},
+        {5, "if t2 < 100 goto 3"}, // Jump to L3
+        {6, "i = i + 1"},          // Follows jump
+        {7, "exit"}
+    };
+
+    cout << "Input Three-Address Code:" << endl;
+    for (const auto& s : tac) cout << "L" << s.id << ": " << s.code << endl;
+
+    findBasicBlocks(tac);
+
+    return 0;
+}

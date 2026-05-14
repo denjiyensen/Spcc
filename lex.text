@@ -1,0 +1,38 @@
+%{
+#include <stdio.h>
+%}
+
+DIGIT       [0-9]
+LETTER      [a-zA-Z]
+UNDERSCORE  [_]
+
+%%
+
+\"[^\"]*\"    { printf("STRING: %s\n", yytext); }
+\'[^\']*\'    { printf("STRING: %s\n", yytext); }
+
+and|or|not    { printf("LOGICAL_OP: %s\n", yytext); }
+
+\+|\-|\*|\/|%|\*\*|\/\/  { printf("ARITHMETIC_OP: %s\n", yytext); }
+
+if|else|elif|while|for|in|def|return|class|import|print|True|False|None { printf("RESERVED_WORD: %s\n", yytext); }
+
+({LETTER}|{UNDERSCORE})({LETTER}|{DIGIT}|{UNDERSCORE})* { printf("IDENTIFIER: %s\n", yytext); }
+
+%%
+
+int main() {
+    yylex();
+    return 0;
+}
+
+int yywrap() {
+    return 1;
+}
+
+
+--------------------------
+compile and run:
+lex code.l
+gcc lex.yy.c -o lexer
+./lexer

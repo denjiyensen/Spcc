@@ -1,0 +1,101 @@
+#include <iostream>
+#include <stack>
+#include <string>
+#include <vector>
+#include <algorithm>
+
+using namespace std;
+
+// Function to determine precedence of operators
+int precedence(char c) {
+    if (c == '^') return 3;
+    if (c == '*' || c == '/') return 2;
+    if (c == '+' || c == '-') return 1;
+    return -1;
+}
+
+// Convert Infix to Postfix
+string infixToPostfix(string s) {
+    stack<char> st;
+    string result;
+    for (char c : s) {
+        if (isalnum(c)) result += c;
+        else if (c == '(') st.push('(');
+        else if (c == ')') {
+            while (st.top() != '(') {
+                result += st.top();
+                st.pop();
+            }
+            st.pop();
+        } else {
+            while (!st.empty() && precedence(c) <= precedence(st.top())) {
+                result += st.top();
+                st.pop();
+            }
+            st.push(c);
+        }
+    }
+    while (!st.empty()) {
+        result += st.top();
+        st.pop();
+    }
+    return result;
+}
+
+struct Row {
+    string op, arg1, arg2, res;
+};
+
+void generateICG(string postfix) {
+    stack<string> st;
+    vector<Row> quadruples;
+    int tempCount = 0;
+
+    for (char c : postfix) {
+        if (isalnum(c)) {
+            st.push(string(1, c));
+        } else {
+            string op2 = st.top(); st.pop();
+            string op1 = st.top(); st.pop();
+            string res = "t" + to_string(tempCount++);
+            
+            quadruples.push_back({string(1, c), op1, op2, res});
+            st.push(res);
+        }
+    }
+
+    cout << "\n--- Quadruples ---\n";
+    cout << "Pos\tOp\tArg1\tArg2\tRes\n";
+    for (int i = 0; i < quadruples.size(); i++) {
+        cout << i << "\t" << quadruples[i].op << "\t" << quadruples[i].arg1 
+             << "\t" << quadruples[i].arg2 << "\t" << quadruples[i].res << endl;
+    }
+
+    cout << "\n--- Triples ---\n";
+    cout << "Pos\tOp\tArg1\tArg2\n";
+    for (int i = 0; i < quadruples.size(); i++) {
+        string a1 = quadruples[i].arg1;
+        string a2 = quadruples[i].arg2;
+        
+        // In triples, we refer to previous results by their index (e.g., (0))
+        for(int j=0; j<i; j++) {
+            if(a1 == quadruples[j].res) a1 = "(" + to_string(j) + ")";
+            if(a2 == quadruples[j].res) a2 = "(" + to_string(j) + ")";
+        }
+        
+        cout << i << "\t" << quadruples[i].op << "\t" << a1 << "\t" << a2 << endl;
+    }
+}
+
+int main() {
+    string infix;
+    cout << "Enter Infix Expression: "; // e.g., a+b*c
+    cin >> infix;
+
+    string postfix = infixToPostfix(infix);
+    cout << "Postfix Expression: " << postfix << endl;
+
+    generateICG(postfix);
+
+    return 0;
+}

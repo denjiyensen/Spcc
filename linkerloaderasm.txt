@@ -1,0 +1,113 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <map>
+
+using namespace std;
+
+// Using simple variables to avoid complex structures
+void generateBlockTable(vector<string> asmFile) {
+    vector<string> blockNames;
+    vector<int> blockNumbers;
+    vector<int> blockAddresses;
+    vector<int> blockLengths;
+
+    // Standard default block
+    blockNames.push_back("(default)");
+    blockNumbers.push_back(0);
+    blockAddresses.push_back(0);
+    blockLengths.push_back(0);
+
+    string currentBlock = "(default)";
+    int currentBlockIdx = 0;
+
+    for (string line : asmFile) {
+        // Simplified parsing for Opcode and Operand
+        size_t firstSpace = line.find(' ');
+        size_t lastSpace = line.find_last_of(' ');
+        
+        string opcode = "";
+        string operand = "";
+
+        if (firstSpace != string::npos) {
+            if (lastSpace != firstSpace) {
+                opcode = line.substr(firstSpace + 1, lastSpace - firstSpace - 1);
+                operand = line.substr(lastSpace + 1);
+            } else {
+                opcode = line.substr(firstSpace + 1);
+            }
+        }
+
+        // Logic for identifying and switching blocks
+        if (opcode == "USE") {
+            bool exists = false;
+            if (operand == "" || operand == " ") {
+                currentBlock = "(default)";
+                currentBlockIdx = 0;
+            } else {
+                for (int i = 0; i < blockNames.size(); i++) {
+                    if (blockNames[i] == operand) {
+                        currentBlock = operand;
+                        currentBlockIdx = i;
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    blockNames.push_back(operand);
+                    blockNumbers.push_back(blockNames.size() - 1);
+                    blockAddresses.push_back(0); // Address assigned after length calculation
+                    blockLengths.push_back(0);
+                    currentBlock = operand;
+                    currentBlockIdx = blockNames.size() - 1;
+                }
+            }
+        } 
+        else if (opcode == "RESW") {
+            blockLengths[currentBlockIdx] += stoi(operand) * 3;
+        } 
+        else if (opcode == "RESB") {
+            blockLengths[currentBlockIdx] += stoi(operand);
+        }
+        else if (opcode != "START" && opcode != "END" && opcode != "") {
+            blockLengths[currentBlockIdx] += 3; // Standard instruction length
+        }
+    }
+
+    // Calculate Block Start Addresses (Cumulative)
+    for (int i = 1; i < blockNames.size(); i++) {
+        blockAddresses[i] = blockAddresses[i - 1] + blockLengths[i - 1];
+    }
+
+    // Print Block Table
+    cout << "--- PROGRAM BLOCK TABLE ---" << endl;
+    cout << left << setw(15) << "Block Name" << setw(10) << "Number" << setw(15) << "Address" << "Length" << endl;
+    for (int i = 0; i < blockNames.size(); i++) {
+        cout << left << setw(15) << blockNames[i] 
+             << setw(10) << blockNumbers[i] 
+             << "0x" << setw(13) << hex << uppercase << blockAddresses[i] 
+             << dec << blockLengths[i] << " bytes" << endl;
+    }
+}
+
+int main() {
+    // Sample Assembly with Blocks
+    vector<string> asmFile = {
+        "COPY START 0",
+        "FIRST STL RETADR",
+        "USE CDATA",
+        "BUFFER RESB 4096",
+        "USE SDATA",
+        "VAL1 RESW 1",
+        "USE ",
+        " CLOOP JSUB RDREC",
+        "USE SDATA",
+        "VAL2 RESW 1",
+        "END FIRST"
+    };
+
+    generateBlockTable(asmFile);
+
+    return 0;
+}

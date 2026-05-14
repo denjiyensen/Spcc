@@ -1,0 +1,83 @@
+#include <iostream>
+#include <stack>
+#include <string>
+#include <map>
+#include <vector>
+
+using namespace std;
+
+// The Parsing Table: Map<NonTerminal, Map<Terminal, Production>>
+// Production is stored as a string, e.g., "TR" or "@" for epsilon
+map<char, map<char, string>> parseTable;
+
+void setupTable() {
+    // Row E
+    parseTable['E']['i'] = "TR";
+    
+    // Row R
+    parseTable['R']['+'] = "+TR";
+    parseTable['R']['$'] = "@"; // @ represents Epsilon
+    
+    // Row T
+    parseTable['T']['i'] = "i";
+}
+
+void parse(string input) {
+    stack<char> s;
+    s.push('$'); // End of stack marker
+    s.push('E'); // Start symbol
+    
+    input += "$"; // End of input marker
+    int i = 0;
+    
+    cout << "Stack\t\tInput\t\tAction" << endl;
+    cout << "----------------------------------------------" << endl;
+    
+    while (!s.empty()) {
+        char top = s.top();
+        char currentInput = input[i];
+        
+        // Print current state
+        stack<char> temp = s;
+        string stackStr = "";
+        while(!temp.empty()){ stackStr += temp.top(); temp.pop(); }
+        cout << stackStr << "\t\t" << input.substr(i) << "\t\t";
+
+        if (top == currentInput) {
+            if (top == '$') {
+                cout << "Accepted!" << endl;
+                return;
+            }
+            cout << "Match " << top << endl;
+            s.pop();
+            i++;
+        } 
+        else if (parseTable.count(top) && parseTable[top].count(currentInput)) {
+            string prod = parseTable[top][currentInput];
+            cout << top << " -> " << prod << endl;
+            s.pop();
+            
+            // Push production in reverse order (except epsilon)
+            if (prod != "@") {
+                for (int j = prod.length() - 1; j >= 0; j--) {
+                    s.push(prod[j]);
+                }
+            }
+        } 
+        else {
+            cout << "Rejected (Error)" << endl;
+            return;
+        }
+    }
+}
+
+int main() {
+    setupTable();
+    string input;
+    cout << "Enter string (use 'i' for identifier, '+' for plus): ";
+    cin >> input;
+    
+    parse(input);
+    
+    return 0;
+}

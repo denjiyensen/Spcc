@@ -1,0 +1,70 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <map>
+
+using namespace std;
+
+struct Instruction {
+    string label, opcode, operand;
+};
+
+void generateAssemblerOutput(string programName, int startAddress, vector<Instruction>& code) {
+    map<string, int> symbolTable;
+    int locctr = startAddress;
+    int programLength = 0;
+
+    // Pass 1: Build Symbol Table and calculate Length
+    for (const auto& inst : code) {
+        if (inst.label != "-") {
+            symbolTable[inst.label] = locctr;
+        }
+
+        if (inst.opcode == "WORD") locctr += 3;
+        else if (inst.opcode == "RESW") locctr += (3 * stoi(inst.operand));
+        else if (inst.opcode == "RESB") locctr += stoi(inst.operand);
+        else if (inst.opcode == "BYTE") locctr += 1;
+        else if (inst.opcode != "START" && inst.opcode != "END") locctr += 3; // Standard Instruction
+    }
+    programLength = locctr - startAddress;
+
+    // Output Symbol Table
+    cout << "--- SYMBOL TABLE ---" << endl;
+    cout << left << setw(15) << "Symbol Name" << "Value (Hex)" << endl;
+    for (auto const& [name, val] : symbolTable) {
+        cout << left << setw(15) << name << hex << uppercase << val << endl;
+    }
+
+    // Pass 2: Generate H and E Records
+    cout << "\n--- OBJECT PROGRAM RECORDS ---" << endl;
+
+    // H Record: H ^ ProgramName ^ StartAddr(6) ^ Length(6)
+    cout << "H^" << left << setw(6) << programName.substr(0, 6) << "^" 
+         << setfill('0') << setw(6) << hex << uppercase << startAddress << "^" 
+         << setfill('0') << setw(6) << programLength << endl;
+
+    // E Record: E ^ StartAddr(6)
+    cout << "E^" << setfill('0') << setw(6) << hex << uppercase << startAddress << endl;
+}
+
+int main() {
+    string pName = "COPY";
+    int start = 0x1000;
+
+    // Example Assembly Code
+    // Format: Label ("-" if none), Opcode, Operand
+    vector<Instruction> program = {
+        {"COPY", "START", "1000"},
+        {"FIRST", "STL", "RETADR"},
+        {"CLOOP", "JSUB", "RDREC"},
+        {"-", "LDA", "LENGTH"},
+        {"RETADR", "RESW", "1"},
+        {"LENGTH", "RESW", "1"},
+        {"-", "END", "FIRST"}
+    };
+
+    generateAssemblerOutput(pName, start, program);
+
+    return 0;
+}

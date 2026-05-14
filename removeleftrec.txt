@@ -1,0 +1,26 @@
+def remove_left_recursion(non_terminal, productions):
+    alphas = []
+    betas = []
+    
+    for p in productions:
+        if p.startswith(non_terminal):
+            alphas.append(p[1:])
+        else:
+            betas.append(p)
+            
+    if not alphas:
+        return {non_terminal: productions}
+
+    new_nt = non_terminal + "'"
+    res_nt = [b + new_nt for b in betas]
+    res_new_nt = [a + new_nt for a in alphas] + ['ε']
+    
+    return {non_terminal: res_nt, new_nt: res_new_nt}
+
+# Example: E -> E+T | T
+nt = "E"
+prods = ["E+T", "T"]
+result = remove_left_recursion(nt, prods)
+
+for key, val in result.items():
+    print(f"{key} -> {' | '.join(val)}")

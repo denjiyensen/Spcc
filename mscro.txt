@@ -1,0 +1,75 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+
+using namespace std;
+
+void generateMacroTables(vector<string> lines) {
+    vector<string> nametab_name;
+    vector<int> nametab_start;
+    vector<int> nametab_end;
+    vector<string> deftab;
+
+    bool isRecording = false;
+
+    for (string line : lines) {
+        // Simple split logic to find label and opcode
+        size_t spacePos = line.find(' ');
+        string firstPart = (spacePos != string::npos) ? line.substr(0, spacePos) : line;
+        
+        string remaining = (spacePos != string::npos) ? line.substr(spacePos + 1) : "";
+        size_t secondSpace = remaining.find(' ');
+        string opcode = (secondSpace != string::npos) ? remaining.substr(0, secondSpace) : remaining;
+
+        if (opcode == "MACRO") {
+            isRecording = true;
+            nametab_name.push_back(firstPart);
+            nametab_start.push_back(deftab.size());
+            deftab.push_back(line); // Store prototype
+        } 
+        else if (opcode == "MEND") {
+            deftab.push_back(line);
+            nametab_end.push_back(deftab.size() - 1);
+            isRecording = false;
+        } 
+        else if (isRecording) {
+            deftab.push_back(line);
+        }
+    }
+
+    // Display NAMETAB
+    cout << "--- NAMETAB ---\n";
+    cout << left << setw(12) << "NAME" << setw(8) << "START" << "END" << endl;
+    for (int i = 0; i < nametab_name.size(); i++) {
+        cout << left << setw(12) << nametab_name[i] 
+             << setw(8) << nametab_start[i] << nametab_end[i] << endl;
+    }
+
+    // Display DEFTAB
+    cout << "\n--- DEFTAB ---\n";
+    cout << "Index\tInstruction\n";
+    for (int i = 0; i < deftab.size(); i++) {
+        cout << i << "\t" << deftab[i] << endl;
+    }
+}
+
+int main() {
+    // Sample ASM content
+    vector<string> asmFile = {
+        "COPY START 0",
+        "SAVEREGS MACRO ",
+        " STCH DATA1",
+        " STCH DATA2",
+        " MEND",
+        "FIRST STL RETADR",
+        "CLEAR MACRO ",
+        " LDX 0",
+        " LDA 0",
+        " MEND",
+        "END FIRST"
+    };
+
+    generateMacroTables(asmFile);
+    return 0;
+}

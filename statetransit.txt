@@ -1,0 +1,60 @@
+#include <iostream>
+#include <string>
+#include <set>
+
+using namespace std;
+
+// Define states for our Finite Automaton
+enum State { START, IN_ID, DONE };
+
+void stateTransitionLexer(string input) {
+    int i = 0;
+    set<string> keywords = {"int", "switch"};
+
+    while (i < input.length()) {
+        State currentState = START;
+        string tokenValue = "";
+
+        while (currentState != DONE && i < input.length()) {
+            char c = input[i];
+
+            switch (currentState) {
+                case START:
+                    if (isspace(c)) {
+                        i++; // Skip whitespace
+                    } else if (isalpha(c) || c == '_') {
+                        tokenValue += c;
+                        currentState = IN_ID;
+                        i++;
+                    } else {
+                        i++; // Skip unknown symbols
+                    }
+                    break;
+
+                case IN_ID:
+                    if (isalnum(c) || c == '_') {
+                        tokenValue += c;
+                        i++;
+                    } else {
+                        currentState = DONE; // Terminal state reached
+                    }
+                    break;
+            }
+        }
+
+        if (!tokenValue.empty()) {
+            if (keywords.count(tokenValue)) {
+                cout << "Category: RESERVED_WORD | Value: " << tokenValue << endl;
+            } else {
+                cout << "Category: IDENTIFIER    | Value: " << tokenValue << endl;
+            }
+        }
+    }
+}
+
+int main() {
+    string code = "int count = 10; switch(var):";
+    cout << "Analyzing: " << code << "\n" << endl;
+    stateTransitionLexer(code);
+    return 0;
+}

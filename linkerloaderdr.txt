@@ -1,0 +1,99 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <sstream>
+#include <iomanip>
+#include <map>
+
+using namespace std;
+
+void generateLoaderRecords(vector<string> asmFile) {
+    map<string, int> symbolTable;
+    vector<string> extDef;
+    vector<string> extRef;
+    int locctr = 0;
+    string programName = "";
+
+    // Pass 1: Parse the file
+    for (string line : asmFile) {
+        stringstream ss(line);
+        string part1, part2, part3;
+        ss >> part1;
+
+        if (line.find("START") != string::npos) {
+            programName = part1;
+            ss >> part2 >> part3;
+            locctr = stoi(part3, nullptr, 16);
+            continue;
+        }
+
+        if (part1 == "EXTDEF") {
+            string sym;
+            while (getline(ss, sym, ',')) {
+                // Remove leading spaces
+                sym.erase(0, sym.find_first_not_of(" "));
+                extDef.push_back(sym);
+            }
+        } 
+        else if (part1 == "EXTREF") {
+            string sym;
+            while (getline(ss, sym, ',')) {
+                sym.erase(0, sym.find_first_not_of(" "));
+                extRef.push_back(sym);
+            }
+        } 
+        else if (line.find("END") != string::npos) {
+            break;
+        }
+        else {
+            // Check if there is a label (if the first part isn't a known opcode)
+            // For this specific experiment logic: if there are 3 parts, first is label
+            string opcode, operand;
+            if (ss >> opcode >> operand) {
+                symbolTable[part1] = locctr;
+            }
+            locctr += 3; // Every instruction is 3 bytes
+        }
+    }
+
+    // Output D Record
+    cout << "D^";
+    for (int i = 0; i < extDef.size(); i++) {
+        cout << extDef[i] << "^" << setfill('0') << setw(6) << hex << uppercase << symbolTable[extDef[i]];
+        if (i < extDef.size() - 1) cout << "^";
+    }
+    cout << endl;
+
+    // Output R Record
+    cout << "R^";
+    for (int i = 0; i < extRef.size(); i++) {
+        cout << extRef[i];
+        if (i < extRef.size() - 1) cout << " ^ ";
+    }
+    cout << " ^" << endl;
+
+    // Output Local Symbol Table
+    cout << "\nLocal Symbol table" << endl;
+    cout << left << setw(15) << "Symbol NAME" << "value" << endl;
+    for (auto const& [name, val] : symbolTable) {
+        cout << left << setw(15) << name << setfill('0') << setw(6) << hex << uppercase << val << endl;
+    }
+}
+
+int main() {
+    // Sample Input based on your requirements
+    vector<string> asmFile = {
+        "PG1 START 0000",
+        "EXTDEF A, B",
+        "EXTREF C, D",
+        "ADD ABC",
+        "A SUB PQR",
+        "ADD ABC1",
+        "B MUL ABC",
+        "END"
+    };
+
+    generateLoaderRecords(asmFile);
+
+    return 0;
+}

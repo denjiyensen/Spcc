@@ -1,0 +1,35 @@
+def get_first(symbol, grammar, first_sets):
+    if symbol in first_sets:
+        return first_sets[symbol]
+    
+    if not symbol.isupper(): # Terminal
+        return {symbol}
+    
+    res = set()
+    for production in grammar[symbol]:
+        if production == 'ε':
+            res.add('ε')
+        else:
+            for char in production:
+                char_first = get_first(char, grammar, first_sets)
+                res.update(char_first - {'ε'})
+                if 'ε' not in char_first:
+                    break
+            else:
+                res.add('ε')
+                
+    first_sets[symbol] = res
+    return res
+
+# Example Grammar
+grammar = {
+    'E': ['TR'],
+    'R': ['+TR', 'ε'],
+    'T': ['FY'],
+    'Y': ['*FY', 'ε'],
+    'F': ['(E)', 'i']
+}
+
+first_sets = {}
+for nt in grammar:
+    print(f"First({nt}): {get_first(nt, grammar, first_sets)}")
